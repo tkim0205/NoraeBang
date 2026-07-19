@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#12101f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>🎤 노래방 랜덤 게임</title>
+<style>
+  :root {
+    --bg: #12101f;
+    --card: #1e1a33;
+    --card2: #272144;
+    --accent: #ff4d8d;
+    --accent2: #7c5cff;
+    --ok: #2dd4a7;
+    --warn: #ffb347;
+    --text: #f0edff;
+    --dim: #9a93c0;
+    --border: #37305c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1200px 600px at 80% -10%, #2a1b4d 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: 'Segoe UI', 'Malgun Gothic', sans-serif;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 16px 14px 60px; }
+  h1 { font-size: 1.5rem; text-align: center; padding: 10px 0 4px;
+       background: linear-gradient(90deg, var(--accent), var(--accent2));
+       -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { text-align: center; color: var(--dim); font-size: .8rem; margin-bottom: 14px; }
+
+  nav { display: flex; gap: 6px; margin-bottom: 16px; }
+  nav button {
+    flex: 1; padding: 10px 4px; border: 1px solid var(--border); border-radius: 12px;
+    background: var(--card); color: var(--dim); font-size: .95rem; cursor: pointer;
+  }
+  nav button.active { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border-color: transparent; font-weight: 700; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { font-size: 1.05rem; margin-bottom: 10px; }
+  .row { display: flex; gap: 8px; }
+  input, select {
+    background: var(--card2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 10px; padding: 10px 12px; font-size: 1rem; width: 100%;
+  }
+  input::placeholder { color: #6f6899; }
+  button.btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border: none;
+    border-radius: 10px; padding: 10px 16px; font-size: 1rem; cursor: pointer; white-space: nowrap; font-weight: 600;
+  }
+  button.ghost { background: var(--card2); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 8px 12px; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+
+  ul.plain { list-style: none; }
+  ul.plain li {
+    display: flex; align-items: center; gap: 10px; padding: 9px 6px;
+    border-bottom: 1px solid #2a2447; font-size: .97rem;
+  }
+  ul.plain li:last-child { border-bottom: none; }
+  .grow { flex: 1; min-width: 0; }
+  .dim { color: var(--dim); font-size: .85rem; }
+  .tag { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 2px 8px; font-size: .8rem; color: var(--warn); }
+  .del { background: none; border: none; color: #7a729f; cursor: pointer; font-size: 1rem; }
+  .del:hover { color: var(--accent); }
+
+  .empty { color: var(--dim); text-align: center; padding: 18px 0; font-size: .9rem; }
+  .msg { text-align: center; font-size: .85rem; padding: 6px; color: var(--warn); min-height: 1.4em; }
+
+  .stage { text-align: center; padding: 26px 10px; }
+  .singer { font-size: 2rem; font-weight: 800; margin: 6px 0 2px; }
+  .mic { font-size: 2.4rem; }
+  .songcard {
+    margin: 16px auto 8px; padding: 18px; max-width: 420px;
+    background: var(--card2); border: 1px solid var(--border); border-radius: 16px;
+  }
+  .songno { font-size: 2rem; font-weight: 800; color: var(--warn); letter-spacing: 2px; }
+  .songtitle { font-size: 1.3rem; font-weight: 700; margin-top: 4px; }
+  .songartist { color: var(--dim); margin-top: 2px; }
+  .actions { display: flex; gap: 10px; justify-content: center; margin-top: 20px; }
+  .actions button { font-size: 1.1rem; padding: 14px 22px; border-radius: 14px; border: none; cursor: pointer; font-weight: 700; }
+  .b-ok { background: var(--ok); color: #093328; }
+  .b-skip { background: var(--warn); color: #3d2a00; }
+  .progress { color: var(--dim); font-size: .9rem; margin-top: 14px; }
+  .nextup { margin-top: 6px; font-size: .85rem; color: var(--dim); }
+
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid #2a2447; text-align: left; }
+  th { color: var(--dim); font-weight: 600; }
+  .r-sung { color: var(--ok); font-weight: 700; }
+  .r-skipped { color: var(--warn); font-weight: 700; }
+
+  .checkline { display: flex; align-items: center; gap: 8px; padding: 6px 4px; }
+  .checkline input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
+  a { color: var(--accent2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎤 노래방 랜덤 게임</h1>
+  <div class="sub">사람도 랜덤, 노래도 랜덤! 못 부르면 패스 → 다음 곡도 내 차례 😈</div>
+
+  <nav>
+    <button data-tab="people">👥 참가자</button>
+    <button data-tab="songs">🎵 노래</button>
+    <button data-tab="game" class="active">🎮 게임</button>
+    <button data-tab="history">📜 기록</button>
+  </nav>
+
+  <div class="msg" id="msg"></div>
+
+  <!-- ============ PEOPLE ============ -->
+  <section id="tab-people" hidden>
+    <div class="card">
+      <h2>참가자 추가</h2>
+      <div class="row">
+        <input id="personName" placeholder="이름 입력" onkeydown="if(event.key==='Enter')addPerson()">
+        <button class="btn" onclick="addPerson()">추가</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>참가자 목록</h2>
+      <ul class="plain" id="peopleList"></ul>
+    </div>
+  </section>
+
+  <!-- ============ SONGS ============ -->
+  <section id="tab-songs" hidden>
+    <div class="card">
+      <h2>TJ 노래 검색</h2>
+      <div class="row" style="margin-bottom:8px">
+        <input id="tjQuery" placeholder="곡 제목이나 가수 (예: 아이유)" onkeydown="if(event.key==='Enter')tjSearch()">
+        <button class="btn" onclick="tjSearch()">TJ에서 검색</button>
+      </div>
+      <div class="dim">TJ미디어 검색 페이지가 새 탭으로 열립니다. 곡번호를 확인하고 아래에 입력하세요.</div>
+    </div>
+    <div class="card">
+      <h2>노래 추가</h2>
+      <div class="row" style="margin-bottom:8px">
+        <input id="songNo" placeholder="곡번호 (선택)" style="max-width:130px" inputmode="numeric">
+        <input id="songTitle" placeholder="곡 제목">
+      </div>
+      <div class="row">
+        <input id="songArtist" placeholder="가수 (선택)">
+        <button class="btn" onclick="addSongManual()">추가</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>노래 목록 <span class="dim" id="songCount"></span></h2>
+      <ul class="plain" id="songList"></ul>
+    </div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section id="tab-game">
+    <div id="gameSetup">
+      <div class="card">
+        <h2>게임 설정</h2>
+        <div style="margin-bottom:10px">
+          <div class="dim" style="margin-bottom:4px">참가자 선택</div>
+          <div id="pickPeople"></div>
+        </div>
+        <div style="margin-bottom:14px">
+          <div class="dim" style="margin-bottom:4px">이번 판에 부를 곡 수 (전체 <span id="libCount">0</span>곡 중 랜덤 선택, 비우면 전곡)</div>
+          <input id="songCountInput" type="number" min="1" placeholder="예: 10" style="max-width:140px" inputmode="numeric">
+        </div>
+        <button class="btn" style="width:100%; padding:14px; font-size:1.1rem" onclick="startGame()">🎲 게임 시작!</button>
+      </div>
+    </div>
+
+    <div id="gamePlay" hidden>
+      <div class="card stage">
+        <div class="mic">🎙️</div>
+        <div class="dim">지금 부를 사람</div>
+        <div class="singer" id="curSinger"></div>
+        <div class="songcard">
+          <div class="songno" id="curSongNo"></div>
+          <div class="songtitle" id="curSongTitle"></div>
+          <div class="songartist" id="curSongArtist"></div>
+        </div>
+        <div class="actions">
+          <button class="b-ok" onclick="sendResult('sung')">✅ 불렀다!</button>
+          <button class="b-skip" onclick="sendResult('skipped')">⏭️ 패스</button>
+        </div>
+        <div class="progress" id="gameProgress"></div>
+        <div class="nextup" id="nextUp"></div>
+        <button class="ghost" style="margin-top:16px" onclick="endGame()">게임 종료</button>
+      </div>
+    </div>
+
+    <div id="gameDone" hidden>
+      <div class="card stage">
+        <div style="font-size:2.4rem">🏁</div>
+        <h2 style="margin:8px 0">게임 끝!</h2>
+        <div id="doneSummary" style="margin:10px 0"></div>
+        <button class="btn" onclick="resetToSetup()">새 게임 만들기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HISTORY ============ -->
+  <section id="tab-history" hidden>
+    <div class="card">
+      <h2>사람별 통계</h2>
+      <table id="statsTable"><thead><tr><th>이름</th><th>✅ 성공</th><th>⏭️ 패스</th><th>성공률</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="card">
+      <h2>전체 기록</h2>
+      <table id="histTable"><thead><tr><th>시간</th><th>이름</th><th>노래</th><th>결과</th></tr></thead><tbody></tbody></table>
+      <div style="text-align:right; margin-top:8px">
+        <button class="ghost" onclick="clearHistory()">기록 전체 삭제</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>백업</h2>
+      <div class="dim" style="margin-bottom:8px">브라우저 저장소가 지워질 때를 대비해 데이터를 파일로 저장해 두세요.</div>
+      <div class="row">
+        <button class="ghost" style="flex:1" onclick="exportData()">📤 내보내기 (JSON)</button>
+        <button class="ghost" style="flex:1" onclick="document.getElementById('importFile').click()">📥 가져오기</button>
+        <input id="importFile" type="file" accept=".json,application/json" hidden onchange="importData(this)">
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+// ---------- storage ----------
+const KEY = 'noraebang-db-v1';
+let S = { people: [], songs: [], session: null, history: [] };
+try {
+  const raw = localStorage.getItem(KEY);
+  if (raw) S = Object.assign(S, JSON.parse(raw));
+} catch (e) {}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch (e) { msg('저장 실패: 브라우저 저장소를 사용할 수 없어요. 백업 기능을 이용하세요.'); }
+}
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const now = () => new Date().toISOString();
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function msg(t, isErr = true) {
+  const el = $('msg');
+  el.textContent = t || '';
+  el.style.color = isErr ? 'var(--warn)' : 'var(--ok)';
+  if (t) setTimeout(() => { if (el.textContent === t) el.textContent = ''; }, 3500);
+}
+
+// ---------- tabs ----------
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
+  ['people','songs','game','history'].forEach(t => $('tab-' + t).hidden = t !== b.dataset.tab);
+});
+
+// ---------- people ----------
+function addPerson() {
+  const name = $('personName').value.trim();
+  if (!name) return msg('이름을 입력하세요');
+  S.people.push({ id: uid(), name, createdAt: now() });
+  save(); render();
+  $('personName').value = '';
+  $('personName').focus();
+}
+function delPerson(id) { S.people = S.people.filter(x => x.id !== id); save(); render(); }
+
+// ---------- songs ----------
+function addSong(no, title, artist) {
+  const t = (title || '').trim();
+  if (!t) return msg('곡 제목을 입력하세요');
+  no = String(no || '').trim(); artist = (artist || '').trim();
+  const dup = S.songs.find(s => (no && s.no === no) || (s.title === t && s.artist === artist));
+  if (dup) return msg('이미 추가된 곡입니다');
+  S.songs.push({ id: uid(), no, title: t, artist, createdAt: now() });
+  save(); render();
+  msg('추가됨: ' + t, false);
+  return true;
+}
+function addSongManual() {
+  if (addSong($('songNo').value, $('songTitle').value, $('songArtist').value)) {
+    $('songNo').value = ''; $('songTitle').value = ''; $('songArtist').value = '';
+    $('songTitle').focus();
+  }
+}
+function delSong(id) { S.songs = S.songs.filter(x => x.id !== id); save(); render(); }
+
+function tjSearch() {
+  const q = $('tjQuery').value.trim();
+  if (!q) return msg('검색어를 입력하세요');
+  window.open('https://www.tjmedia.com/song/accompaniment?pageNo=1&pageRowCnt=50&strSotrGubun=ASC&strType=0&searchTxt=' + encodeURIComponent(q), '_blank');
+}
+
+// ---------- game ----------
+function currentAssignment() {
+  const s = S.session;
+  if (!s || s.finished) return null;
+  const personId = s.order[s.turnIdx % s.order.length];
+  const songId = s.queue[s.songIdx];
+  return {
+    person: S.people.find(p => p.id === personId) || { id: personId, name: '(삭제됨)' },
+    song: S.songs.find(x => x.id === songId) || { id: songId, title: '(삭제된 곡)', artist: '' },
+    songIdx: s.songIdx,
+    total: s.queue.length,
+  };
+}
+
+function startGame() {
+  const personIds = [...document.querySelectorAll('#pickPeople input:checked')].map(x => x.value);
+  if (personIds.length < 1) return msg('참가자를 1명 이상 선택하세요');
+  if (S.songs.length < 1) return msg('노래를 1곡 이상 추가하세요');
+  let songs = shuffle(S.songs.map(s => s.id));
+  const n = parseInt($('songCountInput').value, 10);
+  if (n > 0 && n < songs.length) songs = songs.slice(0, n);
+  S.session = {
+    id: uid(),
+    order: shuffle(personIds),
+    queue: songs,
+    songIdx: 0,
+    turnIdx: 0,
+    startedAt: now(),
+    finished: false,
+  };
+  save(); render();
+}
+
+function sendResult(result) {
+  const s = S.session, cur = currentAssignment();
+  if (!s || s.finished || !cur) return;
+  S.history.push({
+    id: uid(),
+    sessionId: s.id,
+    personId: cur.person.id, personName: cur.person.name,
+    songId: cur.song.id, songNo: cur.song.no || '', songTitle: cur.song.title, songArtist: cur.song.artist || '',
+    result,
+    at: now(),
+  });
+  s.songIdx += 1;
+  if (result === 'sung') s.turnIdx += 1; // 패스하면 같은 사람이 다음 곡을 부른다
+  if (s.songIdx >= s.queue.length) { s.finished = true; s.endedAt = now(); }
+  save(); render();
+}
+
+function endGame() {
+  if (!confirm('게임을 종료할까요?')) return;
+  if (S.session) { S.session.finished = true; S.session.endedAt = now(); save(); }
+  render();
+}
+function resetToSetup() { S.session = null; save(); render(); }
+function clearHistory() {
+  if (!confirm('기록을 전부 삭제할까요?')) return;
+  S.history = []; save(); render();
+}
+
+// ---------- backup ----------
+function exportData() {
+  const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'noraebang-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function importData(input) {
+  const f = input.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (!Array.isArray(d.people) || !Array.isArray(d.songs)) throw new Error('형식 오류');
+      S = { people: d.people, songs: d.songs, session: d.session || null, history: d.history || [] };
+      save(); render();
+      msg('가져오기 완료!', false);
+    } catch (e) { msg('가져오기 실패: 올바른 백업 파일이 아니에요'); }
+  };
+  r.readAsText(f);
+  input.value = '';
+}
+
+// ---------- render ----------
+function fmtTime(iso) {
+  const d = new Date(iso);
+  return d.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function render() {
+  $('peopleList').innerHTML = S.people.length
+    ? S.people.map(p => `<li><div class="grow">${esc(p.name)}</div><button class="del" onclick="delPerson('${p.id}')">✕</button></li>`).join('')
+    : '<li class="empty">아직 참가자가 없어요</li>';
+
+  $('songCount').textContent = S.songs.length ? '(' + S.songs.length + '곡)' : '';
+  $('songList').innerHTML = S.songs.length
+    ? S.songs.map(s => `<li>${s.no ? '<span class="tag">' + esc(s.no) + '</span>' : ''}<div class="grow"><div>${esc(s.title)}</div><div class="dim">${esc(s.artist)}</div></div><button class="del" onclick="delSong('${s.id}')">✕</button></li>`).join('')
+    : '<li class="empty">아직 노래가 없어요 — 검색하거나 직접 추가하세요</li>';
+
+  $('libCount').textContent = S.songs.length;
+  $('pickPeople').innerHTML = S.people.length
+    ? S.people.map(p => `<label class="checkline"><input type="checkbox" value="${p.id}" checked> ${esc(p.name)}</label>`).join('')
+    : '<div class="empty">먼저 참가자 탭에서 사람을 추가하세요</div>';
+
+  const sess = S.session, cur = currentAssignment();
+  const playing = sess && !sess.finished && cur;
+  $('gameSetup').hidden = !!sess;
+  $('gamePlay').hidden = !playing;
+  $('gameDone').hidden = !(sess && sess.finished);
+
+  if (playing) {
+    $('curSinger').textContent = cur.person.name;
+    $('curSongNo').textContent = cur.song.no || '♪';
+    $('curSongTitle').textContent = cur.song.title;
+    $('curSongArtist').textContent = cur.song.artist || '';
+    $('gameProgress').textContent = '노래 ' + (cur.songIdx + 1) + ' / ' + cur.total;
+    const nextPerson = S.people.find(p => p.id === sess.order[(sess.turnIdx + 1) % sess.order.length]);
+    $('nextUp').textContent = nextPerson ? '다음 순서: ' + nextPerson.name : '';
+  }
+
+  if (sess && sess.finished) {
+    const h = S.history.filter(x => x.sessionId === sess.id);
+    const sung = h.filter(x => x.result === 'sung').length;
+    $('doneSummary').innerHTML =
+      '총 <b>' + h.length + '</b>곡 중 <span class="r-sung">' + sung + '곡 성공</span>, ' +
+      '<span class="r-skipped">' + (h.length - sung) + '곡 패스</span>';
+  }
+
+  const stats = {};
+  S.history.forEach(h => {
+    stats[h.personName] = stats[h.personName] || { sung: 0, skipped: 0 };
+    stats[h.personName][h.result === 'sung' ? 'sung' : 'skipped']++;
+  });
+  $('statsTable').querySelector('tbody').innerHTML = Object.keys(stats).length
+    ? Object.entries(stats).map(([name, s]) => {
+        const total = s.sung + s.skipped;
+        return `<tr><td>${esc(name)}</td><td class="r-sung">${s.sung}</td><td class="r-skipped">${s.skipped}</td><td>${total ? Math.round(s.sung / total * 100) : 0}%</td></tr>`;
+      }).join('')
+    : '<tr><td colspan="4" class="empty">아직 기록이 없어요</td></tr>';
+
+  $('histTable').querySelector('tbody').innerHTML = S.history.length
+    ? S.history.slice().reverse().map(h =>
+        `<tr><td class="dim">${fmtTime(h.at)}</td><td>${esc(h.personName)}</td><td>${h.songNo ? '<span class="tag">' + esc(h.songNo) + '</span> ' : ''}${esc(h.songTitle)}${h.songArtist ? ' <span class="dim">- ' + esc(h.songArtist) + '</span>' : ''}</td><td class="${h.result === 'sung' ? 'r-sung' : 'r-skipped'}">${h.result === 'sung' ? '성공' : '패스'}</td></tr>`
+      ).join('')
+    : '<tr><td colspan="4" class="empty">아직 기록이 없어요</td></tr>';
+}
+
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
